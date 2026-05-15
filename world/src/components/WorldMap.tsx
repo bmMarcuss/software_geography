@@ -4,7 +4,17 @@ import type { ConceptMarker } from "../hooks/useWorldGeo";
 import { concepts, conceptsByIso } from "../data/concepts";
 import { SECTION_COLORS, type Section } from "../types";
 
-export type MapMode = "browse" | "game";
+function shade(hex: string, factor: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 0xff) * factor)));
+  const g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 0xff) * factor)));
+  const b = Math.min(255, Math.max(0, Math.round((n & 0xff) * factor)));
+  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
+}
+
+export type MapMode = "browse" | "game" | "conquest";
 
 interface WorldMapProps {
   mode: MapMode;
@@ -14,6 +24,11 @@ interface WorldMapProps {
   flashIso?: { iso: string; kind: "correct" | "wrong" } | null;
   onCountryClick?: (iso: string | null) => void;
   onCountryHover?: (iso: string | null) => void;
+
+  // Conquest mode props
+  ownership?: Map<string, string>;
+  attackableIsos?: Set<string>;
+  selectedFromIso?: string | null;
 }
 
 interface ViewTransform {
@@ -33,6 +48,9 @@ export function WorldMap({
   flashIso,
   onCountryClick,
   onCountryHover,
+  ownership,
+  attackableIsos,
+  selectedFromIso,
 }: WorldMapProps) {
   const geo = useWorldGeo();
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -165,6 +183,18 @@ export function WorldMap({
       const color = section ? SECTION_COLORS[section] : "#1a1f2e";
       return iso === selectedIso ? color : `${color}55`;
     }
+    if (mode === "conquest") {
+      if (!hasConcept) return "#0f1424";
+      if (!visibleIsos.has(iso)) return "#0f1424";
+      if (iso === flashCountryIso) {
+        return flashIso!.kind === "correct" ? "#22c55e" : "#ef4444";
+      }
+      const owner = ownership?.get(iso);
+      if (!owner) return "#1f2937";
+      if (iso === selectedFromIso) return shade(owner, 1.25);
+      if (attackableIsos?.has(iso)) return shade(owner, 0.85);
+      return owner;
+    }
     if (iso === flashCountryIso) {
       return flashIso!.kind === "correct" ? "#22c55e" : "#ef4444";
     }
@@ -177,12 +207,28 @@ export function WorldMap({
       if (iso === selectedIso) return "#ffffff";
       return "#0b1020";
     }
+    if (mode === "conquest") {
+      if (iso === selectedFromIso) return "#ffffff";
+      if (attackableIsos?.has(iso)) return "#fef9c3";
+      if (iso === flashCountryIso) return "#ffffff";
+      if (iso === highlightedIso) return "#cbd5e1";
+      return "#0b1020";
+    }
     if (iso === flashCountryIso) return "#ffffff";
     if (iso === highlightedIso) return "#fef9c3";
     return "#0b1020";
   };
 
+  const renderCountryStrokeWidth = (iso: string): number => {
+    if (mode === "conquest") {
+      if (iso === selectedFromIso) return 1.5 / Math.sqrt(view.k);
+      if (attackableIsos?.has(iso)) return 1.0 / Math.sqrt(view.k);
+    }
+    return 0.4 / Math.sqrt(view.k);
+  };
+
   const renderMarker = (m: ConceptMarker) => {
+    if (mode === "conquest") return null;
     const concept = conceptsByIso.get(m.iso);
     if (!concept) return null;
     if (!visibleSections.has(concept.section)) return null;
@@ -258,7 +304,7 @@ export function WorldMap({
                 d={c.pathD}
                 fill={renderCountryFill(c.isoNumeric, hasConcept)}
                 stroke={renderCountryStroke(c.isoNumeric)}
-                strokeWidth={0.4 / Math.sqrt(view.k)}
+                strokeWidth={renderCountryStrokeWidth(c.isoNumeric)}
                 className={hasConcept ? "country country-active" : "country"}
                 onClick={(e) => {
                   if (!hasConcept) return;
