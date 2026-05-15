@@ -31,9 +31,13 @@ interface PendingBattle {
   fromIso: string;
   toIso: string;
   questions: MCQuestion[];
-  attackerRandomCorrect: number;
-  defenderRandomCorrect: number;
+  attackerAiAnswers: boolean[];
+  defenderAiAnswers: boolean[];
   humanRole: "attacker" | "defender" | null;
+}
+
+function generateAiAnswers(): boolean[] {
+  return Array.from({ length: 5 }, () => Math.random() < 0.5);
 }
 
 const PLAYER_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#a855f7", "#f59e0b"];
@@ -227,16 +231,14 @@ export function Conquest({ onExit }: ConquestProps) {
           ? "defender"
           : null;
       const questions = pickBattleQuestions(toIso);
-      const attackerRandomCorrect = Math.floor(Math.random() * 6); // 0..5
-      const defenderRandomCorrect = Math.floor(Math.random() * 6);
       setBattle({
         attackerId,
         defenderId,
         fromIso,
         toIso,
         questions,
-        attackerRandomCorrect,
-        defenderRandomCorrect,
+        attackerAiAnswers: generateAiAnswers(),
+        defenderAiAnswers: generateAiAnswers(),
         humanRole,
       });
     },
@@ -537,8 +539,8 @@ export function Conquest({ onExit }: ConquestProps) {
           defendingConcept={conceptsByIso.get(battle.toIso)!}
           questions={battle.questions}
           humanRole={battle.humanRole}
-          attackerRandomCorrect={battle.attackerRandomCorrect}
-          defenderRandomCorrect={battle.defenderRandomCorrect}
+          attackerAiAnswers={battle.attackerAiAnswers}
+          defenderAiAnswers={battle.defenderAiAnswers}
           onResolve={handleBattleResolve}
         />
       )}

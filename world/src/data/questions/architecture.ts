@@ -17,9 +17,9 @@ export const questions: QuestionPool = {
       q: "In an n-tier app, the UI typically does NOT...",
       a: [
         "Call the application or service layer to perform any operation that has been requested by the end user",
-        "Render views that present the underlying data to the user in their preferred form and locale on the screen",
-        "Reach directly into the data layer, bypassing the service layer that orchestrates work",
-        "Validate the basic shape of input before submitting it to the layer immediately below for further processing",
+        "Cache previously fetched read models locally between user interactions to avoid re-fetching the same shape repeatedly",
+        "Issue SQL queries directly against the database tables that back the domain model managed by lower layers",
+        "Format dates and currency values for display, duplicating presentation rules that the service layer also applies",
       ],
       correct: 2,
     },
@@ -354,10 +354,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is TRUE about eventual consistency in CQRS?",
       a: [
-        "Reads in CQRS are always immediately consistent with the most recent writes performed by any client at the moment of the read, by construction",
-        "Read projections may lag the write model by some interval; the UX must handle the staleness gracefully",
-        "Eventual consistency is mathematically impossible whenever CQRS is used as the architectural style for the system across every feature",
-        "Eventual consistency in CQRS requires gRPC as the transport protocol between the two model sides under every supported deployment topology",
+        "Reads in CQRS converge within a broker-configured five-second window across every reasonable production deployment topology",
+        "Read projections may lag the write model by some interval; the UX must handle the staleness gracefully on the read path",
+        "Eventually consistent reads are bounded by the round-trip time between the write database and its single read replica",
+        "Read-side staleness is observable only in the same process that produced the original write, never to a different caller",
       ],
       correct: 1,
     },
@@ -656,10 +656,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is NOT typically generated from an OpenAPI spec?",
       a: [
-        "Server stubs generated in the team's chosen language for implementing each endpoint defined in the spec",
-        "Strongly typed client SDKs generated in multiple languages for callers of the API across the entire organization",
-        "Domain business rules that describe how the data model behaves in the underlying application logic",
-        "Interactive API documentation that lets a reader try each endpoint live from a browser interface in the docs site",
+        "Server stubs in the team's chosen language with one handler placeholder per endpoint defined in the spec",
+        "Strongly typed client SDKs in several target languages for callers of the API across the organization",
+        "Database migration files that match the property names and types declared in each response schema",
+        "Interactive API documentation that lets a reader try each endpoint live from a browser-based docs site",
       ],
       correct: 2,
     },
@@ -712,7 +712,7 @@ export const questions: QuestionPool = {
       a: [
         "It enables parallel work between frontend and backend teams while the spec evolves under review",
         "It encourages contract reviews handled much like code reviews on changes to the OpenAPI document",
-        "It completely eliminates the need for integration tests because the spec covers every interaction case",
+        "It removes the need for a per-endpoint changelog, since git history of the spec file itself covers it",
         "It supports SDK generation across languages used by callers of the API across the organization at scale",
       ],
       correct: 2,
@@ -786,10 +786,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is FALSE about service meshes?",
       a: [
-        "They can enforce mutual TLS between services automatically without any application-level code changes anywhere in the codebase",
-        "They emit standardized telemetry including metrics, traces, and access logs for every observed request across the entire platform",
-        "They eliminate the need for application-side retries or timeouts in any service that participates in the mesh",
-        "They can implement traffic splitting for canaries by weighting upstream destinations from a control plane configuration object",
+        "They can enforce mutual TLS between adjacent services without requiring changes to application code or libraries",
+        "They emit standardized request-level telemetry including metrics, traces, and access logs at the proxy layer",
+        "They handle outbound retries at the proxy, so application-side retry budgets can usually be disabled at the call site",
+        "They can implement traffic splitting for canaries by weighting upstream destinations from a control plane resource",
       ],
       correct: 2,
     },
@@ -998,22 +998,22 @@ export const questions: QuestionPool = {
       correct: 1,
     },
     {
-      q: "A bulkhead pattern is most analogous to...",
+      q: "Without a bulkhead, what is the typical failure mode when one downstream dependency becomes slow?",
       a: [
-        "A ship's watertight compartments that prevent one flood from sinking the entire vessel at sea",
-        "A heavy anchor that holds the ship in place during storms and prevents drift across the seabed",
-        "A large sail that captures wind and propels the ship forward through the water at higher speeds",
-        "An incoming wave hitting the bow of the ship and breaking against the hull during a journey",
+        "Calls to that dependency time out cleanly while the rest of the application continues handling other requests normally",
+        "All worker threads or connections in the caller eventually block waiting on that dependency, starving unrelated paths",
+        "The runtime automatically increases the worker thread pool size until the slow dependency catches up to its baseline",
+        "The slow dependency's load balancer routes its traffic to a healthier replica, isolating the impact at the network layer",
       ],
-      correct: 0,
+      correct: 1,
     },
     {
       q: "Which is FALSE about retrying?",
       a: [
-        "Retrying non-idempotent operations is dangerous without using idempotency keys to deduplicate them at the receiving service",
-        "Retries can amplify load during incidents and cause retry storms that worsen the underlying failure mode of the system",
-        "Retries always improve the observed success rate of a request, regardless of the underlying cause of failure",
-        "Retry budgets are useful to bound the total aggregate retry traffic that a client can issue per unit of wall-clock time",
+        "Retrying non-idempotent operations is risky without idempotency keys to deduplicate at the receiving service",
+        "Retries can amplify load during incidents and trigger retry storms that worsen the underlying failure mode of the system",
+        "Retries are usually safe on idempotent GET requests because the client cache absorbs duplicate responses transparently",
+        "Retry budgets are useful to bound the total aggregate retry traffic a client may issue per unit of wall-clock time",
       ],
       correct: 2,
     },
@@ -1110,7 +1110,7 @@ export const questions: QuestionPool = {
       a: [
         "It enables incremental migration with continuous delivery throughout the lifetime of the project's rollout",
         "Both the old and the new systems run side by side during the migration period, with traffic split between them",
-        "It requires shutting down the legacy system completely on day one of the migration before any new work begins",
+        "It requires all routing to happen at the DNS layer, since path or header-based routing cannot achieve per-user stickiness",
         "Routing decisions can be made per endpoint, per tenant, or per feature flag, depending on the configuration",
       ],
       correct: 2,
@@ -1174,16 +1174,16 @@ export const questions: QuestionPool = {
       correct: 3,
     },
     {
-      q: "The pattern's name evokes...",
+      q: "Which observability practice is MOST valuable during a strangler migration?",
       a: [
-        
-        "A planetary collision in which two large bodies merge into a single body over a long astronomical timescale",
-        "A botanical fertilizer applied to crops to make them grow significantly faster than they would otherwise grow",
-        "A reptile native to the tropical regions of the world, named for its appearance rather than any behavior",
-        "A vine that gradually replaces its host tree from the outside in, eventually taking over the host completely",
-      
+
+        "Disabling tracing on the legacy code path so the team is forced to migrate quickly to the instrumented new path",
+        "Mirroring requests to both backends in production and discarding the new system's responses for the first weeks",
+        "Comparing legacy and new responses for the same input, alerting on diffs above an agreed tolerance per endpoint",
+        "Logging only at the facade, on the assumption that the two backends produce identical responses by construction",
+
       ],
-      correct: 3,
+      correct: 2,
     },
   ],
 
@@ -1474,10 +1474,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is FALSE about ACLs?",
       a: [
-        "They add a translation cost on every cross-context call that flows through the ACL between the two systems on each request",
-        "They isolate the impact of changes on either side of the boundary from impacting the model on the other side of the architectural seam",
-        "They are free at runtime and add no measurable latency to any request that crosses the bounded-context boundary",
-        "They protect the canonical model of the new bounded context from being warped by the legacy system's concepts at every interaction point",
+        "They add a translation cost on every cross-context call that flows through the ACL between the two systems",
+        "They isolate the impact of changes on either side of the boundary from the model on the other side of the seam",
+        "They are usually implemented as code generated from the legacy schema, with no hand-written mapping rules involved",
+        "They protect the canonical model of the new bounded context from being warped by the legacy system's concepts",
       ],
       correct: 2,
     },
@@ -1602,10 +1602,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is NOT a typical drawback of message-driven systems?",
       a: [
-        "Observability becomes significantly harder because flows are not a single trace through one process and one transport at once over the wire",
-        "Out-of-order messages must be handled by the consumer, since the broker generally cannot guarantee ordering across multiple partitions or topics at once",
-        "Eventual consistency can complicate the user experience whenever users expect to see their own actions reflected immediately on screen at all times",
-        "Compile-time, type-safe per-call return values delivered to the caller in the same process and stack frame as the call",
+        "Observability becomes harder because flows are not a single trace through one process and one transport on the wire",
+        "Out-of-order messages must be handled by the consumer, since brokers usually cannot order across multiple partitions",
+        "Eventual consistency can complicate UX whenever users expect to see their own actions reflected on screen immediately",
+        "Vendor lock-in to one broker's wire protocol, since porting consumers to another broker requires non-trivial rework",
       ],
       correct: 3,
     },
@@ -1660,10 +1660,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is NOT a typical event broker?",
       a: [
-        "Apache Kafka, the widely deployed distributed log used for high-throughput event streaming in many production platforms across the industry",
-        "NATS, the lightweight cloud-native messaging system used for many publish/subscribe and request/reply patterns across many production platforms",
-        "Amazon EventBridge, the managed event bus offered by AWS for routing events between SaaS apps and AWS services across many production accounts",
-        "etcd, the strongly consistent distributed key-value store used as the Kubernetes control plane's backing data store",
+        "Apache Kafka, used at high throughput for partitioned event streaming with long-term log retention on disk",
+        "NATS, used as a lightweight cloud-native fabric for publish/subscribe and request/reply patterns in clusters",
+        "Amazon EventBridge, used as a managed event bus for routing events between SaaS apps and AWS services",
+        "etcd, used as a watched key-value store whose change notifications are sometimes treated as an event stream",
       ],
       correct: 3,
     },
@@ -1704,10 +1704,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is FALSE about event-driven systems?",
       a: [
-        "They naturally decouple producers and consumers along their respective release and scaling axes over time in production",
-        "They scale fan-out across many independent consumers reasonably well, given a broker with adequate throughput at the platform level",
-        "They guarantee global ordering across every topic in the broker by default, regardless of partitioning choices",
-        "They tolerate downstream slowness through queuing inside the broker, which buffers events for slow consumers across many consumer groups",
+        "They naturally decouple producers and consumers along their respective release and scaling axes over time",
+        "They scale fan-out across many independent consumers reasonably well, given a broker with adequate throughput",
+        "They typically rely on producer-side timestamps to recover global ordering after broker partitions are rebalanced",
+        "They tolerate downstream slowness through queuing inside the broker, which buffers events for slow consumers",
       ],
       correct: 2,
     },
@@ -1900,7 +1900,7 @@ export const questions: QuestionPool = {
       a: [
         "Queues are great for parallelizing the SAME work across many consumers that share the load evenly across them",
         "Pub/sub is great for notifying many different SUBSYSTEMS of a single event that occurred somewhere upstream",
-        "Pub/sub guarantees ordered delivery to all subscribers identically and in the same order across the platform",
+        "Pub/sub provides per-subscriber back-pressure signaling that pauses producers automatically when a subscriber lags",
         "Queues typically follow at-least-once semantics in the absence of explicit transactional configuration support",
       ],
       correct: 2,
@@ -2026,7 +2026,7 @@ export const questions: QuestionPool = {
       a: [
         "Multiple read models can be derived from the same underlying event stream, each tailored to a particular use case",
         "Read models are usually tailored per query pattern, with one model per query rather than a single shared read model",
-        "Read models must always use the same physical database as the write side of the system, sharing a single instance",
+        "Read models must be expressed in SQL, since denormalized stores cannot be replayed deterministically from the event log",
         "Read models can be optimized for specific query shapes, such as search, aggregation, or time-series-style lookups",
       ],
       correct: 2,
@@ -2142,12 +2142,12 @@ export const questions: QuestionPool = {
     {
       q: "Which is FALSE about data warehouses?",
       a: [
-        "They typically use columnar storage for analytics workloads, which compresses well and scans efficiently per column across very large datasets",
-        "They enforce a schema at load time, validating each incoming row against the target table's declared column types across every ingestion job",
-        "They are well-suited to ad-hoc business-intelligence queries that aggregate over many rows and many columns at once across the warehouse's tables",
-        "They are optimized for high-throughput single-row OLTP writes from many concurrent application servers in production",
+        "They typically use columnar storage for analytics, which compresses well and scans efficiently per column over large tables",
+        "They enforce a schema at load time, validating each incoming row against the target table's declared column types per job",
+        "They typically support row-level updates with the same latency as OLTP databases under bursty single-row write workloads",
+        "They are well-suited to ad-hoc business-intelligence queries that aggregate over many rows and columns across tables",
       ],
-      correct: 3,
+      correct: 2,
     },
     {
       q: "ELT vs ETL primarily differs in...",
@@ -2200,7 +2200,7 @@ export const questions: QuestionPool = {
       a: [
         "They tend to be significantly cheaper per terabyte stored than the equivalent storage in a managed data warehouse",
         "They store data in any shape, including unstructured documents, semi-structured JSON, and structured CSV or Parquet",
-        "They guarantee consistent query performance across many concurrent users, much like a managed data warehouse does",
+        "They keep all data in a single normalized schema by convention, simplifying analyst onboarding and self-service queries",
         "They support multiple compute engines running queries on the same underlying files without any data duplication needed",
       ],
       correct: 2,
@@ -2233,7 +2233,7 @@ export const questions: QuestionPool = {
       q: "Which is FALSE about CAP?",
       a: [
         "Partition tolerance is not optional in real distributed systems that span multiple machines on a network connection",
-        "CAP is a 'pick 3 of 3' trade-off in normal operation, meaning that every system can have all three simultaneously",
+        "CAP applies only to relational SQL databases, since NoSQL stores are exempt from the theorem by design choice",
         "Most real systems choose AP (availability under partition) or CP (consistency under partition) explicitly by design",
         "CAP applies during a partition event, not during normal operation when the network is functioning as expected",
       ],
@@ -2562,12 +2562,12 @@ export const questions: QuestionPool = {
     {
       q: "Which change is SAFELY backward-compatible in JSON REST APIs?",
       a: [
-        
-        "Removing a previously required field, since clients that depended on the field will see it disappear from responses",
-        "Renaming an existing field, since a rename forces all of the existing clients to update to recognize the new field name",
-        "Changing the declared type of a field from int to string, since older clients may parse the value differently or fail",
-        "Adding a new optional response field that older clients are free to ignore without affecting their existing behavior",
-      
+
+        "Removing a previously required field from response payloads on every endpoint that previously emitted it",
+        "Renaming a response field to a new name and serving the new name only to clients that send a recent Accept-Version header",
+        "Changing the declared type of an existing response field from integer to string while leaving its name unchanged",
+        "Adding a new optional response field alongside the existing fields, while leaving every prior field present and unchanged",
+
       ],
       correct: 3,
     },
@@ -2652,22 +2652,22 @@ export const questions: QuestionPool = {
     {
       q: "Which is the BIGGEST risk of supporting many old versions?",
       a: [
-        
-        "DNS caching becomes unreliable across the supported versions, since each version is presumed to have its own DNS resolution path",
-        "TLS performance degrades somehow whenever more than two API versions are supported simultaneously by the same backend code",
-        "Maintenance burden and bug-surface area grow combinatorially with the number of supported versions over the project's lifetime",
-        "The compression ratio of API responses increases dramatically with the number of versions supported, which is somehow undesirable",
-      
+
+        "Increased CDN cache fragmentation, since each version path occupies its own cache key space at the edge",
+        "Operations runbook drift between minor versions, since on-call procedures slowly diverge per supported version",
+        "Maintenance burden and bug-surface area grow combinatorially with the number of supported versions over time",
+        "Higher per-request authentication cost, since each version often introduces its own token validation pipeline",
+
       ],
       correct: 2,
     },
     {
       q: "Which is the BEST practice for breaking changes?",
       a: [
-        "Ship a parallel v2 path, support clients while they migrate, and then sunset v1 with adequate notice and deprecation headers",
-        "Patch v1 in place silently with the new behavior, since clients are presumed to accept whatever the server returns to them",
-        "Send a single-day notice email to all clients and then remove v1 immediately the following day with no further communication",
-        "Use HTTP 410 Gone on v1 immediately the moment v2 is released, regardless of how many clients still depend on the v1 endpoints",
+        "Ship v2 alongside v1, support clients while they migrate, and sunset v1 once usage has dropped to a documented threshold",
+        "Roll the new behavior into v1 behind a feature flag header that opts existing clients into the legacy shape on demand",
+        "Cut v1 and v2 at the same release, run both for a fixed 30-day window, and remove v1 at the end regardless of usage",
+        "Issue v2 at a separate hostname, returning HTTP 308 redirects from v1 to v2 immediately on the release that introduces v2",
       ],
       correct: 0,
     },
@@ -2712,7 +2712,7 @@ export const questions: QuestionPool = {
       a: [
         "Faster mean time to recovery generally beats heroic prevention efforts that try to eliminate every possible failure mode",
         "Stateful failover requires replicating session state or other in-memory state across the failover nodes or a shared store",
-        "DNS-based failover is instant for every client thanks to TTLs that can be set as low as zero seconds in modern resolvers",
+        "DNS-based failover uses anycast routing to redirect clients to the closest healthy site within tens of milliseconds",
         "Health checks should be conservative to avoid flapping, where a noisy check causes the LB to mark backends down and up rapidly",
       ],
       correct: 2,

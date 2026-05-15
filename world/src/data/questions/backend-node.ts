@@ -104,12 +104,12 @@ export const questions: QuestionPool = {
     {
       q: "Which is the MOST important downside of HATEOAS in practice?",
       a: [
-        
-        "It violates the stateless constraint that the REST architectural style explicitly requires of every interaction",
-        "Browsers cannot parse hypermedia link relations from JSON responses without an additional client-side library",
-        "It can only be implemented when both the server and intermediaries are running HTTP/2 or newer protocols",
+
+        "Payload sizes grow noticeably on link-heavy collection resources, increasing bandwidth and parse cost on every response",
+        "Server-side URI template maintenance requires the API to know the address of every linked resource it advertises across systems",
+        "Caching at intermediaries becomes harder because link relations vary per identity and cannot be reused across users",
         "Most clients ignore embedded links and hardcode URLs anyway, paying the cost without the benefit",
-      
+
       ],
       correct: 3,
     },
@@ -174,22 +174,22 @@ export const questions: QuestionPool = {
     {
       q: "Which is the WORST place to put authorization logic in GraphQL?",
       a: [
-        "Inside each resolver per field where the data is actually fetched",
-        "Via schema directives that wrap resolvers with declarative checks",
-        "Hardcoded into the HTTP transport layer with no awareness of fields or types",
-        "In a dedicated policy module that resolvers call for each protected operation",
+        "Inside each resolver per field, run where the data is actually fetched from the underlying store",
+        "Via schema directives that wrap resolvers with declarative permission checks at execution time",
+        "At the API gateway, accepting any authenticated principal as authorized for any GraphQL query reaching it",
+        "In a dedicated policy module that resolvers call into for each protected operation in the schema",
       ],
       correct: 2,
     },
     {
       q: "What is the role of the 'info' argument passed to a resolver?",
       a: [
-        
+
         "It contains the current user identity extracted from the incoming HTTP request headers",
         "It is the GraphQL schema instance that was loaded from the SDL files at server startup",
-        "It carries field-level execution info, the AST of the selection, and path data",
+        "It carries the AST of the current selection, the field path, and per-operation metadata",
         "It is the parent object whose field is currently being resolved during this execution",
-      
+
       ],
       correct: 2,
     },
@@ -250,10 +250,10 @@ export const questions: QuestionPool = {
     {
       q: "Which streaming pattern is supported by gRPC?",
       a: [
-        "Unary only, the standard one-request/one-response model and nothing more",
-        "Server streaming only, where the client sends one request and gets back a stream of responses",
-        "Client streaming only, where the client sends many requests and gets back a single response",
-        "All four patterns: unary, server, client, and fully bidirectional streaming",
+        "Unary, server streaming, and bidirectional streaming, but not client-streaming RPCs",
+        "Server streaming and client streaming, but bidirectional streams must be emulated over a pair of unary calls",
+        "Unary and bidirectional streaming, with both server-only and client-only streams synthesised at the proxy",
+        "Unary, server streaming, client streaming, and fully bidirectional streaming",
       ],
       correct: 3,
     },
@@ -340,10 +340,10 @@ export const questions: QuestionPool = {
     {
       q: "Which responsibility is LEAST appropriate for an API gateway?",
       a: [
-        "Authentication and rate limiting for traffic entering the platform",
-        "Request routing and protocol translation between clients and services",
-        "Implementing core domain business rules that belong inside services",
-        "Centralized observability and propagation of tracing headers downstream",
+        "Authenticating callers and rate-limiting traffic at the platform's edge before any service is reached",
+        "Request routing and protocol translation between external clients and internal backend services",
+        "Computing per-customer pricing by evaluating order, account tier, and current promotions on each request",
+        "Centralized request observability and propagation of distributed-tracing headers to downstream services",
       ],
       correct: 2,
     },
@@ -509,7 +509,7 @@ export const questions: QuestionPool = {
         "openid, the required scope that triggers OIDC behavior on the auth server",
         "profile, the standard scope for basic profile claims such as name and locale",
         "email, the standard scope for the user's email address and verification status",
-        "audit, a fabricated scope that does not appear in the OIDC core specification",
+        "audit, granting clients access to the user's recent login event history at the IdP",
       ],
       correct: 3,
     },
@@ -526,10 +526,10 @@ export const questions: QuestionPool = {
     {
       q: "Where should a confidential client store its client_secret?",
       a: [
-        "In the SPA's local storage so the frontend can include it in every API call",
-        "Hardcoded directly into the public JavaScript bundle served to the browser",
-        "On a secure server-side component, never exposed to the browser or mobile app",
-        "Inside the id_token's claims so that the resource server can read it on each call",
+        "Inside a plaintext config file committed to the application's source repository",
+        "As an environment variable on a developer laptop shared across the engineering team",
+        "In a managed secret store read by a server-side process at startup or per request",
+        "Embedded inside the application's signed release artifact and rotated only at the next deployment",
       ],
       correct: 2,
     },
@@ -638,12 +638,12 @@ export const questions: QuestionPool = {
     {
       q: "Which is the SAFEST way to authenticate Socket.io connections?",
       a: [
-        
-        "Send credentials in the first event sent by the client immediately after the connection is established with the server",
-        "Trust the client IP address as the identity, relying on network ACLs and firewall rules to prevent spoofing attacks",
-        "Validate a signed token during the handshake (via auth payload) and reject the upgrade if invalid",
-        "Use a fixed shared secret embedded directly in the connection URL as a query parameter on every reconnect attempt",
-      
+
+        "Issue a short-lived session cookie over HTTPS and rely on the cookie alone to identify the socket on reconnect",
+        "Send the user's bearer token in the first event after connect, then run authorization on subsequent events",
+        "Validate a signed token during the handshake via the auth payload and reject the upgrade if invalid",
+        "Pin a per-app TLS client certificate at the load balancer and treat any successful handshake as authenticated",
+
       ],
       correct: 2,
     },
@@ -660,10 +660,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is NOT a real Socket.io feature?",
       a: [
-        "Automatic reconnection with configurable exponential backoff after disconnects",
-        "Rooms and namespaces for organizing and isolating groups of connected sockets",
-        "Built-in end-to-end encryption between client and server beyond standard TLS",
-        "Acknowledgement callbacks per event so emitters can detect successful delivery",
+        "Automatic reconnection with configurable exponential backoff applied after a dropped connection event",
+        "Rooms and namespaces for organizing and isolating groups of connected sockets on the server side",
+        "Per-event payload compression negotiated at handshake time and applied transparently to emitted events",
+        "Acknowledgement callbacks per event so the emitter can detect successful delivery on the other side",
       ],
       correct: 2,
     },
@@ -770,12 +770,12 @@ export const questions: QuestionPool = {
     {
       q: "A consumer wants 'exactly-once' processing of Kafka messages. What pattern is required?",
       a: [
-        
-        "Set auto.commit=true on the consumer and rely on Kafka to deduplicate processed records",
-        "Switch from Kafka to RabbitMQ, which provides exactly-once delivery semantics natively on every queue",
-        "Reduce the topic to a single partition so the consumer never sees the same message twice in parallel",
+
+        "Enable Kafka's idempotent producer setting and rely on the broker to deduplicate records on the consumer's behalf",
+        "Configure isolation.level=read_committed on the consumer so it skips any duplicated records produced under the same transaction",
+        "Pin the consumer group to a single partition assignor so each consumer always processes a given key from one offset only",
         "Use idempotent processing plus transactional writes, atomically committing offsets and sink output",
-      
+
       ],
       correct: 3,
     },
@@ -840,12 +840,12 @@ export const questions: QuestionPool = {
     {
       q: "Setting CORS Access-Control-Allow-Origin: * together with credentials...",
       a: [
-        
-        "Is the recommended secure default for APIs that accept browser-based authenticated requests",
-        "Bypasses CORS preflight requests entirely, allowing any method or header without OPTIONS calls",
-        "Only works over HTTP/2 multiplexed connections, since HTTP/1.1 strips credentials on cross-origin calls",
+
+        "Causes the browser to send the request but strip the cookies before transmission, silently breaking authenticated calls",
+        "Echoes the request's Origin header back to the client and treats credentialed and non-credentialed responses identically",
+        "Is honored by browsers but only when the response also includes Access-Control-Allow-Credentials set to true on the same response",
         "Is rejected by browsers because credentialed requests require a specific origin, not a wildcard",
-      
+
       ],
       correct: 3,
     },
@@ -900,12 +900,12 @@ export const questions: QuestionPool = {
     {
       q: "Which is the BEST mitigation for serverless cold starts on a latency-sensitive endpoint?",
       a: [
-        
-        "Increase the function's maximum timeout so cold starts have more time to complete fully",
-        "Disable VPC integration once and then immediately re-enable it to clear cold start caches in the runtime",
-        "Switch the request and response payload from JSON to XML to reduce parsing overhead in the handler",
+
+        "Shrink the deployment package and move heavy dependencies into a separately versioned runtime layer",
+        "Schedule a cron rule that pings the function every minute to keep a single container warm in each region",
+        "Increase the function's allocated memory to the maximum and rely on the proportional CPU boost during init",
         "Use provisioned concurrency or always-ready instances so initialization happens off the request path",
-      
+
       ],
       correct: 3,
     },
@@ -992,12 +992,12 @@ export const questions: QuestionPool = {
     {
       q: "Which is NOT a typical serverless anti-pattern?",
       a: [
-        "Heavy fan-out from one function to many with no concurrency limits, causing downstream overload",
-        "Calling another function synchronously and waiting for its response, paying for both at the same time",
-        "Storing in-memory state in module scope and expecting it to survive across distinct invocations",
-        "Using environment variables for non-secret configuration values consumed once at function startup",
+        "Heavy fan-out from one function to many subsequent functions without bounded concurrency on the downstream invokes",
+        "Calling another function synchronously and waiting on the response while both invocations are billed concurrently",
+        "Caching connection pools and parsed config in module scope, populated lazily on the first invocation after a cold start",
+        "Building an in-memory queue inside one container so other concurrent invocations can pull work from it directly",
       ],
-      correct: 3,
+      correct: 2,
     },
     {
       q: "Reserved vs Provisioned concurrency in Lambda differ as follows:",

@@ -37,9 +37,9 @@ export const questions: QuestionPool = {
       q: "Pinning images by tag 'latest' is risky because...",
       a: [
         "Tags are mutable, so reproducibility is lost; prefer immutable digests or specific version tags",
-        "The 'latest' tag historically points to older builds than the explicit semver tags do at any time",
-        "The 'latest' tag does not support multi-arch manifests, breaking ARM-based deployment targets",
-        "The 'latest' tag is always served encrypted while other tags fall back to plaintext transport",
+        "Image layer caches on runner nodes can drift between hosts pulling 'latest' at different times",
+        "Downstream tools that diff image manifests treat any 'latest' move as a non-actionable change",
+        "Vulnerability scanners batch their reports per tag, so reusing 'latest' merges unrelated CVEs",
       ],
       correct: 0,
     },
@@ -210,12 +210,12 @@ export const questions: QuestionPool = {
     {
       q: "Setting strategy: Recreate on a Deployment causes...",
       a: [
-        
-        "A blue/green deployment to be performed automatically by the Deployment controller in the cluster",
-        "All old Pods to be killed before any new Pods are created, which causes a brief downtime window",
-        "A canary deployment to be rolled out automatically with a configurable initial traffic percentage",
-        "Pods to be evicted only at midnight in the cluster's local time zone, regardless of the deploy time",
-      
+
+        "Old Pods to be drained and replaced one at a time, with maxSurge=1 enforced regardless of the configured spec values",
+        "All old Pods to be terminated before any new Pods are created, accepting a brief downtime window during the rollout",
+        "New Pods to be created first and brought to readiness, then old Pods removed once all new Pods pass health checks",
+        "Old Pods to be kept running alongside new Pods until manually deleted by the operator through a separate command",
+
       ],
       correct: 1,
     },
@@ -487,7 +487,7 @@ export const questions: QuestionPool = {
       q: "Which is FALSE about GitOps?",
       a: [
         "Rollback is equivalent to a git revert of the offending commit on the manifests branch in the repository for the cluster",
-        "Manual kubectl edits on the live cluster are encouraged as a fast way to apply temporary hotfixes in prod",
+        "Argo CD's auto-sync reconciles every 30 seconds regardless of webhook configuration, so missed webhooks are harmless",
         "Audit trails come naturally from the git commit history of the repository holding the desired state of the cluster",
         "Pull-based reconciliation avoids the need to expose the cluster API server outwardly to CI pipelines or external hosts",
       ],
@@ -555,7 +555,7 @@ export const questions: QuestionPool = {
       q: "Which is FALSE about repos for GitOps?",
       a: [
         "Splitting the application code from its manifests avoids deploy loops triggered by automated commits to manifests",
-        "Maintaining one monorepo per cluster is strictly forbidden by every mainstream GitOps tool's documentation",
+        "Argo CD strongly recommends a single shared manifests repo per organization to keep RBAC and access boundaries simple",
         "Environment-per-branch and environment-per-directory are both common, well-documented organizational patterns",
         "Manifests should ultimately come from version-controlled YAML, Kustomize overlays, or Helm chart sources",
       ],
@@ -582,7 +582,7 @@ export const questions: QuestionPool = {
       a: [
         "Continuous Integration aims at fast, automatic feedback on every change pushed by every developer",
         "Continuous Delivery makes every change deployable to production, even if it is not auto-deployed",
-        "Continuous Deployment requires manual approval before every production release without exception",
+        "Continuous Deployment requires every merge to traverse all pre-prod environments within the same hour to count",
         "Trunk-based development pairs well with CI because short-lived branches reduce integration friction",
       ],
       correct: 2,
@@ -720,12 +720,12 @@ export const questions: QuestionPool = {
     {
       q: "A canary deploy is BEST when...",
       a: [
-        
-        "You want to deploy without any health checks at all, relying purely on user complaints to detect any regressions",
-        "You want to remove the option of rollback entirely so that the team is forced to fix forward in production",
-        "You want both versions of the workload to remain live forever, splitting traffic at a fixed percentage indefinitely",
-        "You want to expose a small slice of real traffic to the new version and validate before ramping it up",
-      
+
+        "You want a dark launch: deploy the new code to production but route no live user traffic to it until later",
+        "You want a blue/green cutover: stand up the new version at full capacity and flip all traffic at once when ready",
+        "You want a feature-flag rollout: ship the new code to every instance but enable the new behavior per user account",
+        "You want to expose a small slice of real traffic to the new version and validate metrics before ramping it up",
+
       ],
       correct: 3,
     },
@@ -734,7 +734,7 @@ export const questions: QuestionPool = {
       a: [
         "Instant cutover and instant rollback are available because traffic can be switched back to the previous env quickly",
         "Costs roughly 2x resources during the deployment window because both environments run concurrently for some time",
-        "Always cheaper than rolling updates because blue/green never requires extra capacity beyond a single environment's",
+        "Blue/green eliminates the need to coordinate database migrations, since the new environment owns its own schema independently",
         "Database schema must remain backwards-compatible across both versions, otherwise rollback is no longer truly instant",
       ],
       correct: 2,
@@ -990,12 +990,12 @@ export const questions: QuestionPool = {
     {
       q: "A histogram in Prometheus stores...",
       a: [
-        
-        "Just the minimum and maximum observed value over the interval, with no information about the median or percentiles",
-        "Just averages across the scrape interval, with no information preserved about the distribution of the observations",
-        "Just the most recent observed value, replacing any prior value on every scrape that produces a new observation",
+
+        "Quantile sketches such as t-digest, calculated server-side at scrape time and exposed as quantile series per bucket",
+        "Streaming reservoir samples per label combination, from which percentiles are reconstructed by Prometheus at query time",
+        "Pre-aggregated p50, p95, and p99 series per metric, calculated by the client library before each scrape is collected",
         "Bucket counts plus _count and _sum, enabling percentile estimation via histogram_quantile() at query time later",
-      
+
       ],
       correct: 3,
     },
@@ -1014,10 +1014,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is FALSE about Grafana?",
       a: [
-        "It supports many distinct data sources, including Prometheus, InfluxDB, Loki, and many SQL and NoSQL databases out of the box",
-        "It provides templated variables for dashboards so that one dashboard can be parameterized across many similar services or instances",
-        "It replaces the metrics storage backend entirely, so installing Grafana removes the need to run Prometheus at all in any cluster",
-        "It supports alerting on queries and annotations on graphs so that operators can mark significant events on the time axis of charts",
+        "It supports many data sources, including Prometheus, InfluxDB, Loki, and many SQL and NoSQL databases out of the box",
+        "It provides templated variables for dashboards so one dashboard can be parameterized across many similar services",
+        "It writes scraped metrics from its data sources into its own internal Postgres database for fast dashboard rendering",
+        "It supports alerting on queries and annotations on graphs so operators can mark significant events on the time axis",
       ],
       correct: 2,
     },
@@ -1052,7 +1052,7 @@ export const questions: QuestionPool = {
       a: [
         "Keys and values let you query and aggregate without resorting to fragile regex matching on free-form text",
         "JSON lines are a common format and many log shippers support it natively without additional configuration",
-        "Free-form text log messages are easier to query than structured JSON because regex is more expressive than queries",
+        "Structured logs guarantee field uniqueness across services, removing the need for any namespace prefix on field names",
         "Consistent field names across services are valuable because they let the team build dashboards that work everywhere",
       ],
       correct: 2,
@@ -1128,7 +1128,7 @@ export const questions: QuestionPool = {
       a: [
         "It can build dashboards and visualizations on indices stored in Elasticsearch with rich aggregations and filters in the UI",
         "It supports Discover, an interactive interface for exploring log documents and building queries directly from observed fields",
-        "It is the storage layer for logs and replaces Elasticsearch entirely whenever it is deployed alongside it in the same cluster",
+        "Its Lens visualizer auto-detects field types by querying Elasticsearch's mapping API on every page load, so dashboards stay accurate",
         "It supports alerting on queries that match newly indexed documents matching a particular filter or aggregation in real time",
       ],
       correct: 2,
@@ -1224,10 +1224,10 @@ export const questions: QuestionPool = {
     {
       q: "Which is the WORST place to keep a long-lived API key?",
       a: [
-        "Encrypted at rest inside a managed secrets store that is accessible only to authenticated workloads with the proper IAM grants",
-        "Bundled into the JavaScript of a frontend single-page application that is served as static assets to anonymous browsers globally",
-        "Stored as an environment variable on a server that is part of a workload running inside a private network with restricted access",
-        "Stored inside a CI secret store that injects the value into the build environment only when the corresponding pipeline runs",
+        "Inside a managed secrets store, read at startup by a server-side workload over an authenticated connection",
+        "Inside the JavaScript bundle of a public single-page application that is served as static assets to every visitor",
+        "Inside a plaintext environment variable on a backend server, set by the deployment system at process startup time",
+        "Inside a CI secret store, injected into the build environment as an environment variable on each pipeline run",
       ],
       correct: 1,
     },
@@ -1378,7 +1378,7 @@ export const questions: QuestionPool = {
       a: [
         "It scales by CPU, memory, or custom metrics that are exposed to the Kubernetes metrics API by the cluster's adapter",
         "It cannot scale a Deployment below its configured minReplicas value, regardless of how low the observed load drops",
-        "It reacts within milliseconds to sudden traffic spikes by spinning up new replicas immediately as the load increases",
+        "It can react to traffic spikes within about ten seconds when its default sync period is lowered to the minimum allowed",
         "It works alongside the Cluster Autoscaler, which separately adds nodes when scheduled Pods cannot fit on existing nodes",
       ],
       correct: 2,
@@ -1608,12 +1608,12 @@ export const questions: QuestionPool = {
     {
       q: "Service mesh sidecars typically emit which telemetry without app changes?",
       a: [
-        
-        "Application-specific business metrics, such as the number of orders placed per minute or revenue collected during a time window",
-        "JVM heap statistics from each workload, which is uniquely useful for tuning Java-based applications running in the mesh",
-        "Disk IOPS metrics from each node that the workloads happen to be scheduled on, regardless of the application's actual storage usage",
+
+        "L4 TCP retransmit counters as observed at the underlying NIC of the node hosting the workload's Pod in the cluster",
+        "End-to-end span trees that span every internal function call inside the application, propagated by the sidecar at runtime",
+        "Per-Pod CPU steal-time and process-level memory residency, sampled by the sidecar from kernel /proc statistics each scrape",
         "L7 request rate, error rate, and duration metrics, plus optional access logs and distributed traces between services",
-      
+
       ],
       correct: 3,
     },

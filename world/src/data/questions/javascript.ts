@@ -98,7 +98,7 @@ export const questions: QuestionPool = {
         a: [
         "Microtasks can be queued both by user code and by the JavaScript engine itself",
         "A single macrotask is processed per event loop iteration before the next phase",
-        "Microtasks run on a separate OS thread to avoid blocking the main JS thread",
+        "A fresh microtask checkpoint runs between every JS expression in user code",
         "Long-running microtasks can delay rendering by holding the loop in drain mode",
       ],
         correct: 2,
@@ -296,7 +296,7 @@ export const questions: QuestionPool = {
         a: [
         "Memoization caches keyed by the function's arguments and stored in scope state across calls",
         "Private fields before class private fields were standardized via outer variables and closures",
-        "Implementing tail-call optimization automatically, transparently across invocations",
+        "Carrying thread-local storage across async hops so each task sees its own scope state",
         "Currying and partial application, where outer args are remembered by the inner fn at call time",
       ],
         correct: 2,
@@ -339,9 +339,9 @@ export const questions: QuestionPool = {
         q: "Which is hoisted with both its name AND its body?",
         a: [
         "function declarations like 'function foo(){}', callable from earlier in the scope",
-        "function expressions like 'const foo = function(){}' — only the const name hoists",
-        "arrow function assignments like 'const foo = () =>...' — only the binding hoists",
-        "class declarations — hoisted by name into the scope's TDZ but not initialized yet",
+        "function expressions like 'const foo = function(){}' assigned at the top of the block",
+        "arrow function assignments like 'const foo = () =>...' written before any other code",
+        "class declarations whose constructor and methods are usable above the class statement",
       ],
         correct: 0,
       },
@@ -422,7 +422,7 @@ export const questions: QuestionPool = {
     {
         q: "Tree-shaking primarily depends on:",
         a: [
-        "CommonJS require() calls being statically analyzable across the dependency graph",
+        "ES module imports being treated as live bindings that the runtime can rebind on access",
         "Minification removing unused identifiers and dead branches at the very end",
         "Static import/export statements with no top-level side effects in modules",
         "Dynamic import() splitting chunks at runtime based on actual call site usage",
@@ -796,7 +796,7 @@ export const questions: QuestionPool = {
         a: [
         "Lazy infinite sequences that produce values only as consumers request them via next() calls",
         "Cooperative pause/resume scheduling, where the body yields back to a driver loop on each yield",
-        "Replacing async/await for synchronous code paths that have no real asynchronous work",
+        "Tail-recursive folds over large arrays so each step releases its predecessor's stack frame",
         "Implementing coroutines or pull-based streams as composable producer/consumer pairs over channels",
       ],
         correct: 2,
@@ -1190,9 +1190,9 @@ export const questions: QuestionPool = {
     {
         q: "A leading-edge debounce fires:",
         a: [
-        "After N ms of inactivity (trailing edge), like a standard debounce implementation",
-        "Never; leading-edge is not a valid debounce mode and only trailing-edge is supported",
-        "Once per call, with no coalescing or rate limiting applied to the underlying handler",
+        "Once at the start and once at the end of every burst of calls within the N ms window",
+        "Immediately on every call within the window, with a final trailing call after N ms idle",
+        "On the first call of a burst and again on every Nth call thereafter while activity continues",
         "Immediately on the first call, then ignores subsequent calls until N ms have passed",
       ],
         correct: 3,
@@ -1254,9 +1254,9 @@ export const questions: QuestionPool = {
     {
         q: "A detached DOM node leak typically shows as:",
         a: [
-        "Reduced heap size over time as the engine eventually reclaims the leaked nodes",
-        "Faster paint times because detached nodes do not participate in layout calculations",
-        "Garbage collection pauses dropping to zero, since detached nodes never trigger sweeps",
+        "Stale event listeners firing on nodes the user has navigated away from minutes ago",
+        "Layout thrash that worsens as the page lifecycle progresses across multiple route changes",
+        "Console warnings about orphaned nodes emitted by the engine once a sweep completes",
         "DOM nodes retained by JS references even though they are no longer in the document",
       ],
         correct: 3,
@@ -1336,7 +1336,7 @@ export const questions: QuestionPool = {
         a: [
         "A module-scoped Map cache growing forever as more unique keys are inserted into it during runtime",
         "Unbounded timers or intervals that are never cleared after their owning context exits the scope",
-        "Process exiting promptly after each request, releasing all per-request allocations cleanly",
+        "Allocating a fresh request-scoped logger per request, with each logger discarded at response end",
         "Unremoved listeners on long-lived emitters, which accumulate as workers process requests over time",
       ],
         correct: 2,
@@ -1515,7 +1515,7 @@ export const questions: QuestionPool = {
         "Framework-agnostic reuse, since custom elements work in any framework or vanilla page",
         "Encapsulation via Shadow DOM that scopes styles and structure to the component subtree",
         "Native browser support with no runtime library or polyfill required for modern browsers",
-        "Built-in two-way data binding without writing any wiring code on the consumer side",
+        "Compile-time prop typing enforced at every consumer call site without extra tooling",
       ],
         correct: 3,
       },
@@ -1542,9 +1542,9 @@ export const questions: QuestionPool = {
     {
         q: "Which is true about Server-Side Rendering of custom elements?",
         a: [
-        "It trivially works in all browsers since SSR is a server-only concern that does not affect them",
-        "It always requires hydration polyfills loaded eagerly before any user interaction can occur",
-        "It is forbidden by the Web Components specification on principle of client-side encapsulation",
+        "The element's constructor runs server-side and emits ready HTML before any client code loads",
+        "Shadow roots created server-side are serialized as plain <div> wrappers in the final HTML stream",
+        "Browsers attach shadow roots from server HTML only after a manual JS upgrade call per element",
         "Declarative Shadow DOM (<template shadowrootmode='open'>) is the standardized SSR approach",
       ],
         correct: 3,
@@ -1670,9 +1670,9 @@ export const questions: QuestionPool = {
     {
         q: "A Service Worker:",
         a: [
-        "Runs on the main thread alongside the page, sharing DOM access and the JS environment",
-        "Is the same as a Web Worker, just registered through a slightly different browser-level API",
-        "Runs in the same JS context as the page, with no isolation between worker and main scripts",
+        "Runs in a separate worker bound 1:1 to a single page so each tab keeps its own worker instance",
+        "Is essentially a long-lived Web Worker that the page communicates with through postMessage only",
+        "Intercepts only top-level navigation requests, leaving subresource fetches to the regular browser",
         "Runs in a separate worker, intercepts network requests via fetch event, has no DOM access",
       ],
         correct: 3,
@@ -1680,9 +1680,9 @@ export const questions: QuestionPool = {
     {
         q: "Cache-first strategy is best when:",
         a: [
-        "Content updates very frequently and a stale cached response would harm user experience",
-        "Offline support is not a goal at all, and every request must reach the origin server live",
-        "API responses must reflect live server state, with no tolerance for any cached stale data",
+        "Auth tokens that should be revalidated against the server on every protected request path",
+        "Search autocomplete results that vary per keystroke and have low value once even a second old",
+        "User-specific feed payloads whose contents shift between page visits as new items are posted",
         "Assets are versioned or fingerprinted and rarely change, like immutable JS/CSS bundles",
       ],
         correct: 3,
@@ -1690,9 +1690,9 @@ export const questions: QuestionPool = {
     {
         q: "Network-first strategy makes sense for:",
         a: [
-        "Static images that change rarely and benefit from being served from the cache aggressively",
-        "Background sync logs that are written once and never re-read by the running page application",
-        "Immutable build outputs whose URLs are content-hashed and never change after deployment",
+        "Hot API endpoints where a stale-while-revalidate flow would already serve the freshness needed",
+        "User profile avatars fetched on every page load even though they update only a few times a year",
+        "App shell HTML that must render instantly on every load, even when the network is slow or down",
         "Frequently updated data with a cache as offline fallback, prioritizing freshness when online",
       ],
         correct: 3,
@@ -1730,9 +1730,9 @@ export const questions: QuestionPool = {
     {
         q: "Service Workers can only be registered over:",
         a: [
-        "Any origin, including plain http:// pages without TLS support enabled at the server level",
-        "HTTP/3 only, due to the requirement of QUIC transport for service worker registration calls",
-        "HTTP/2 only, since service workers depend on multiplexed streams for efficient operation",
+        "Same-origin top-level pages only, ruling out registration from any cross-origin iframe context",
+        "Documents with a strict Content-Security-Policy header that explicitly names the worker script",
+        "Pages served with a Service-Worker-Allowed header pinning the registration to a path prefix",
         "HTTPS (or localhost during development) so request interception is protected from tampering",
       ],
         correct: 3,
@@ -2606,10 +2606,10 @@ export const questions: QuestionPool = {
     {
         q: "Which bundler is best known for library authoring with cleanest ESM output?",
         a: [
-        "webpack, the original heavyweight bundler used by most large-scale applications across the industry",
-        "Rollup, designed around ES modules and the preferred choice for shipping clean library output bundles",
-        "Browserify, an older bundler oriented around bundling CommonJS modules for use in the browser context",
-        "Parcel 1, a zero-config bundler aimed at quick prototyping rather than at clean library distribution",
+        "webpack, an extensible loader-and-plugin pipeline configurable for almost any output shape and target",
+        "Rollup, which emits per-entry bundles by walking the import graph and inlining shared module scope",
+        "Browserify, which composes the bundle through a streaming transform pipeline driven from one entry",
+        "Parcel, a zero-config tool with a worker pool that auto-detects asset types and transformers per file",
       ],
         correct: 1,
       },
@@ -2636,10 +2636,10 @@ export const questions: QuestionPool = {
     {
         q: "Which optimization removes dead code based on static import/export shape?",
         a: [
-        "Tree shaking — relying on ES module static structure to drop exports that no importer ever references",
-        "Code splitting, which divides the bundle into chunks loadable on demand rather than eliminating dead code",
-        "Minification, which renames and compresses identifiers but does not specifically target unused module exports",
-        "Module Federation, which loads modules from separate builds at runtime rather than eliminating dead code",
+        "Tree shaking, which drops exports the importer graph never references in any reachable code path",
+        "Code splitting, which carves the graph into chunks and lazy-loads each on demand at the call site",
+        "Minification, which rewrites identifiers and folds expressions to shrink the final emitted bundle",
+        "Module Federation, which lets a host pull remote modules from independent builds at runtime today",
       ],
         correct: 0,
       },
@@ -2698,7 +2698,7 @@ export const questions: QuestionPool = {
         a: [
         "Scope hoisting, which flattens module wrappers into the surrounding scope to reduce function call overhead",
         "Module concatenation, which merges multiple modules into a single output module to enable better minification",
-        "Service worker activation, which is a runtime event that occurs once the worker has been registered by a client",
+        "Service worker activation, which swaps the controlling worker over once a client has released its old script",
         "Constant folding and dead code elimination, both standard compile-time passes performed by modern bundlers today",
       ],
         correct: 2,
@@ -2750,10 +2750,10 @@ export const questions: QuestionPool = {
     {
         q: "Why might too much code splitting hurt performance?",
         a: [
-        "Hash collisions among chunk filenames, causing the wrong chunk to be served from cache occasionally",
+        "Critical CSS gets fragmented across chunks, so above-the-fold paint stalls on extra style requests",
         "Many tiny chunks lead to HTTP overhead, sequential waterfalls, and increased main-thread jank on load",
-        "Source maps grow to unmanageable sizes as the number of split points increases beyond a small handful",
-        "Tree shaking turns off automatically once a chunk count threshold is exceeded by the bundler at build",
+        "Initial HTML must inline a larger import map that the browser parses before any chunk can load",
+        "Shared vendor code duplicates across many small chunks, inflating total bytes shipped to each client",
       ],
         correct: 1,
       },
@@ -3424,7 +3424,7 @@ export const questions: QuestionPool = {
     {
         q: "Which is NOT true about the Node event loop?",
         a: [
-        "It runs JavaScript on a single thread, with libuv handling I/O and timer scheduling around the JS execution context",
+        "Each iteration processes phases in a fixed order: timers, pending callbacks, poll, check, then close callbacks",
         "It uses libuv for cross-platform async I/O abstractions over kernel-specific syscalls like epoll, kqueue, and IOCP today",
         "It preempts long-running JavaScript automatically when a callback exceeds a configurable time budget per iteration",
         "process.nextTick has its own queue, separate from the Promise microtask queue and prioritized ahead of microtasks",
@@ -3521,7 +3521,7 @@ export const questions: QuestionPool = {
         "Auto-restart on crash, configurable with a maximum restart count to avoid restart loops on persistent failures today",
         "Memory-limit restart via the --max-memory-restart flag, triggering a fresh worker when usage exceeds the threshold",
         "Deployment via SSH using the deploy configuration block in ecosystem.config.js to push code to remote target servers",
-        "Distributed tracing collector that automatically instruments HTTP requests and propagates trace context across services",
+        "Blue/green rollouts that shift live traffic between two named slots once the new revision passes its health checks",
       ],
         correct: 3,
       },
@@ -3625,7 +3625,7 @@ export const questions: QuestionPool = {
         "Wrap a C library (e.g. crypto algorithms, image codecs) to expose its functionality to JavaScript without porting it fully",
         "Hot CPU-bound numeric paths that exceed what JS can achieve, where every cycle matters and JIT optimization is not enough",
         "Use OS-specific syscalls or hardware features (raw sockets, memory-mapped devices) that Node's built-in APIs do not expose",
-        "Write a small text utility easily expressible in plain JavaScript, where the addon's complexity is not justified by gain",
+        "Compute SHA-256 digests over short request bodies in an HTTP handler, where built-in crypto is already fast enough",
       ],
         correct: 3,
       },

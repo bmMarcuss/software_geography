@@ -48,10 +48,10 @@ export const questions: QuestionPool = {
       a: [
         "A table can have at most one clustered index defined on it",
         "If no clustered index is present, the table is stored as a heap",
-        "A non-unique clustered key gets a hidden uniquifier appended",
-        "A clustered index does not require its leaf rows to be in key order",
+        "The hidden uniquifier on non-unique clustered keys is a fixed 8 bytes per row",
+        "Nonclustered index leaf rows embed the clustered key as their row locator value",
       ],
-      correct: 3,
+      correct: 2,
     },
     {
       q: "Why is a wide clustering key (e.g. a 200-byte composite) usually a bad idea?",
@@ -338,10 +338,10 @@ export const questions: QuestionPool = {
     {
       q: "Which observation is the strongest red flag when reviewing an execution plan?",
       a: [
-        "Estimated rows of 10 and actual rows of 10 million on a single operator",
-        "An Index Seek paired with a Key Lookup that returns just 5 rows total",
-        "A Stream Aggregate operator placed immediately after a Sort operator",
-        "A Sequence Project node that appears after a window function call",
+        "A wide estimate-versus-actual row gap on an early operator in the tree",
+        "A Hash Match operator that received a memory grant warning at runtime",
+        "A nested-loops join whose inner side is driven by a covering Index Seek",
+        "A parallel zone whose threads each processed a similar number of rows",
       ],
       correct: 0,
     },
@@ -734,10 +734,10 @@ export const questions: QuestionPool = {
     {
       q: "Which normal form forbids partial dependencies on a composite primary key?",
       a: [
-        "1NF, which prohibits repeating groups within a single tuple slot",
-        "2NF, which requires every non-key column to depend on the whole key",
-        "3NF, which forbids transitive dependencies among non-key attributes",
-        "BCNF, which requires every determinant to itself be a superkey of the relation",
+        "1NF, the form requiring atomic attribute values for every tuple in the relation",
+        "2NF, the form sitting between 1NF and 3NF in the standard normalization hierarchy",
+        "3NF, the form most often cited as the practical baseline for OLTP schema designs",
+        "BCNF, the form Codd later refined as a stricter sibling of an earlier normal form",
       ],
       correct: 1,
     },
@@ -972,10 +972,10 @@ export const questions: QuestionPool = {
     {
       q: "How does READ_COMMITTED_SNAPSHOT (RCSI) differ from SNAPSHOT isolation?",
       a: [
-        "RCSI gives statement-level snapshots; SNAPSHOT gives transaction-level snapshots",
-        "RCSI requires explicit SET TRANSACTION ISOLATION LEVEL SNAPSHOT in every batch",
-        "SNAPSHOT is enabled at the database level while RCSI is per-session opt-in",
-        "There is no difference; they are two names for the exact same feature today",
+        "RCSI gives a fresh snapshot per statement; SNAPSHOT gives one for the whole transaction",
+        "RCSI applies to read-only sessions; SNAPSHOT applies to read/write sessions specifically",
+        "RCSI uses tempdb row versions; SNAPSHOT uses an in-memory copy of the queried pages",
+        "RCSI escalates to SERIALIZABLE on writes; SNAPSHOT stays at READ COMMITTED on writes",
       ],
       correct: 0,
     },
@@ -1078,8 +1078,8 @@ export const questions: QuestionPool = {
       a: [
         "Two sessions updating two different tables in opposite locking order",
         "A foreign-key lookup that lacks a supporting index on the referencing column",
-        "Lock conversion from shared to exclusive on the same resource by two sessions",
-        "Two pure SELECT statements under RCSI hitting completely different rows",
+        "Two readers under SERIALIZABLE acquiring range locks over overlapping keys",
+        "Snapshot-isolation readers holding row versions while a writer adds new rows",
       ],
       correct: 3,
     },
@@ -1136,10 +1136,10 @@ export const questions: QuestionPool = {
     {
       q: "Among these, which is the BEST first response to a recurring deadlock between two stored procedures?",
       a: [
-        "Increase max server memory to give both procedures more buffer pool headroom",
-        "Run DBCC DROPCLEANBUFFERS so the buffer pool no longer contains the hot pages",
+        "Shorten the transactions by moving validation work outside the BEGIN TRAN scope",
+        "Lower the isolation level to READ COMMITTED SNAPSHOT for both procedures' sessions",
         "Reorder access so both procedures touch resources in the same canonical order",
-        "Replace BEGIN TRAN with WITH (NOLOCK) hints to avoid acquiring any locks",
+        "Add a covering index that removes the Key Lookup currently driving the contention",
       ],
       correct: 2,
     },
@@ -1150,10 +1150,10 @@ export const questions: QuestionPool = {
     {
       q: "In which system database does SQL Server Agent store its jobs and history?",
       a: [
-        "master, alongside server-wide configuration metadata and login info",
-        "model, the template database from which new databases inherit defaults",
-        "msdb, which holds Agent jobs, history, alerts, and backup metadata",
-        "tempdb, which is rebuilt on every restart and would lose all the history",
+        "master, the system database holding server-wide configuration and logins",
+        "model, the system database used as the template for newly created databases",
+        "msdb, the system database used by SQL Server for management metadata",
+        "tempdb, the system database used for temporary objects and worktables",
       ],
       correct: 2,
     },
@@ -1370,7 +1370,7 @@ export const questions: QuestionPool = {
       a: [
         "Snapshot replication, which periodically reapplies a full copy to each subscriber",
         "Transactional replication, which streams committed changes in near real time",
-        "Merge replication, which reconciles conflicting changes across writable subscribers",
+        "Merge replication, which uses triggers and a rowguid column to track local edits",
         "Peer-to-peer replication, which assumes mostly partitioned writes between nodes",
       ],
       correct: 2,
@@ -1532,10 +1532,10 @@ export const questions: QuestionPool = {
     {
       q: "Database mirroring's deprecation status in modern SQL Server means what exactly?",
       a: [
-        "It was removed entirely in SQL Server 2017 and is no longer available at all",
-        "It has been replaced internally by log shipping running on a faster schedule",
-        "It has been replaced internally by transactional replication using the log reader",
-        "It is marked deprecated; Always On Availability Groups are the recommended replacement",
+        "It is supported only on Standard edition now, with Enterprise customers steered toward FCIs",
+        "It is still fully supported but limited to a single mirror running in high-safety mode only",
+        "It is deprecated and slated for removal, with AlwaysOn Failover Cluster Instances as the path",
+        "It is deprecated; Always On Availability Groups are the recommended replacement going forward",
       ],
       correct: 3,
     },
@@ -1586,10 +1586,10 @@ export const questions: QuestionPool = {
     {
       q: "Under the SIMPLE recovery model, which statement is TRUE about backups?",
       a: [
-        "You can take regular transaction-log backups to support point-in-time recovery",
-        "Point-in-time recovery to any moment is fully supported under SIMPLE recovery",
+        "Copy-only log backups are still permitted as long as a full backup base exists",
+        "Tail-log backups remain available so an in-flight failure can be recovered to crash time",
         "Log truncation is automatic at checkpoint, so log backups are not supported",
-        "Differential backups become unavailable because the log is truncated frequently",
+        "Differential backups must be taken under copy-only mode to avoid breaking the chain",
       ],
       correct: 2,
     },
@@ -1743,7 +1743,7 @@ export const questions: QuestionPool = {
         "You need an unbroken transaction log chain back to the chosen full backup base point",
         "You can pick any specific time between two adjacent log backup files for the stop point",
         "STOPATMARK lets you stop recovery at a previously named transaction mark in the log",
-        "Point-in-time recovery works equally well under the SIMPLE recovery model on any database",
+        "The STOPAT clause rolls forward only fully checkpointed transactions before the stop time",
       ],
       correct: 3,
     },
@@ -1940,7 +1940,7 @@ export const questions: QuestionPool = {
       a: [
         "default(), which substitutes a fixed dummy value appropriate to the underlying column's type",
         "email(), which masks an email address while preserving the first letter and the domain suffix",
-        "encrypt(), which encrypts the underlying value using a database-level certificate identity",
+        "phone(), which masks a phone number while preserving the trailing four digits of the number",
         "partial(prefix, padding, suffix), which preserves a prefix and suffix with custom padding between",
       ],
       correct: 2,
@@ -1983,9 +1983,9 @@ export const questions: QuestionPool = {
       q: "What are the two top-level designers inside an SSIS package?",
       a: [
         "Control Flow designer and Data Flow designer, each with its own toolbox of components",
-        "Event Flow designer and Data Map designer, used together to model package behavior end-to-end",
-        "Sequence Diagram designer and Pipeline designer, used to layout containers and pipelines logically",
-        "ETL designer and ELT designer, depending on whether transformations run before or after load",
+        "Control Flow designer and Event Handlers designer, sharing a single component toolbox",
+        "Package Explorer designer and Data Flow designer, used together to lay out the package",
+        "Connection Manager designer and Pipeline designer, used to wire sources and transformations",
       ],
       correct: 0,
     },
@@ -2158,7 +2158,7 @@ export const questions: QuestionPool = {
       a: [
         "Tabular generally wins on developer productivity for modern Power BI-style BI workloads",
         "Multidimensional handles deep parent-child hierarchies more naturally than Tabular does",
-        "Tabular is the only required engine for using Power BI Premium semantic model features",
+        "Tabular tends to outperform Multidimensional on distinct-count measures over large fact tables",
         "Multidimensional supports MDX cube scripts and named sets for advanced calculation work",
       ],
       correct: 2,
@@ -2202,10 +2202,10 @@ export const questions: QuestionPool = {
       a: [
         "PDF, suitable for printing and archiving the rendered report content in a portable layout",
         "Excel (.xlsx) format, allowing the consumer to manipulate the data after report delivery",
-        "HTML, used for the browser-based viewer and for interactive online consumption of reports",
-        "PowerPoint (.pptx), produced natively by the renderer without requiring third-party plugins",
+        "Markdown (.md), produced by the report server's built-in plain-text rendering extension",
+        "Word (.docx), allowing report consumers to edit the rendered output in a familiar editor",
       ],
-      correct: 3,
+      correct: 2,
     },
     {
       q: "What does 'cascading parameters' mean in SSRS report design?",
@@ -2294,10 +2294,10 @@ export const questions: QuestionPool = {
     {
       q: "What kinds of sources can PolyBase external tables be defined over via T-SQL queries?",
       a: [
-        "Only Hadoop HDFS clusters, accessed through a Java-based bridge configured per instance",
-        "Only local CSV files placed on the SQL Server's data directories at predefined paths",
-        "Only SQL Server linked-server endpoints, providing a T-SQL facade over remote SQL servers",
-        "Remote sources like Hadoop, Azure Blob, ADLS, S3, and other JDBC or ODBC sources",
+        "Hadoop HDFS clusters and Hive warehouses, accessed via a Java-based bridge per instance",
+        "CSV and Parquet files staged on the SQL Server's local data directories at defined paths",
+        "SQL Server linked-server endpoints, providing a T-SQL facade over remote SQL Server instances",
+        "Hadoop, Azure Blob, ADLS, S3, and other generic JDBC or ODBC-accessible data sources",
       ],
       correct: 3,
     },
@@ -2593,9 +2593,9 @@ export const questions: QuestionPool = {
       q: "What is a common production use case for Resource Governor in SQL Server?",
       a: [
         "Capping ad-hoc reporting users so the OLTP workload is not starved of CPU and memory grants",
-        "Encrypting connections per resource pool so users in some pools must connect via TLS only",
-        "Replicating data per resource pool so different pools see different copies of the same database",
-        "Sharding the system catalog so each resource pool manages its own slice of catalog metadata",
+        "Isolating an SSRS extract workload by limiting its maximum memory grant per query request",
+        "Throttling background ETL jobs to a fixed share of CPU during peak business hours of the day",
+        "Reserving I/O bandwidth per workload group so a noisy tenant cannot saturate the data drives",
       ],
       correct: 0,
     },

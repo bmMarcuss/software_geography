@@ -28,7 +28,7 @@ export const questions: QuestionPool = {
       a: [
         "The JIT compiles MSIL on a per-method basis when the method is first invoked",
         "Hot methods can be re-JITted again at higher optimization tiers later on",
-        "JIT-compiled code is shared across all processes that load the same assembly into memory",
+        "Methods marked AggressiveInlining are always inlined by the JIT at the call site",
         "The JIT can devirtualize virtual calls when it can prove the concrete target type",
       ],
       correct: 2,
@@ -318,9 +318,9 @@ export const questions: QuestionPool = {
     {
       q: "When is ValueTask the better choice over Task for an async API design?",
       a: [
-        "Always, since ValueTask is strictly faster than Task in every async scenario imaginable",
-        "When you want to cache the returned task as a static field for repeated reuse by callers",
-        "When you specifically need to await the returned task multiple times in different consumers",
+        "When the API returns from many short library calls where each Task allocation hurts throughput",
+        "When you want to return a long-lived task object that several listeners can register on later",
+        "When the consumer needs to combine the result with WhenAll over a list of similar awaitables",
         "When the operation often completes synchronously and a Task allocation would dominate the cost",
       ],
       correct: 3,
@@ -368,10 +368,10 @@ export const questions: QuestionPool = {
     {
       q: "What is the biggest specific overhead that ValueTask avoids on a hot path?",
       a: [
-        "Boxing of nested value-type structures referenced inside the async method's state machine",
-        "JIT warm-up cost for the async method body each time it is invoked for the first time",
-        "Reflection-based dispatch performed by the runtime when invoking awaiter continuations",
-        "Task object plus async state machine allocations when the operation completes synchronously",
+        "The boxed copy of the async state machine that escapes to the heap whenever it suspends",
+        "The lock-free queue push on the thread pool every time a continuation is scheduled to run",
+        "The reflection-based dispatch the runtime uses to resolve an awaiter's GetResult method call",
+        "The heap allocation tied to returning an awaitable when the operation completed synchronously",
       ],
       correct: 3,
     },
@@ -442,10 +442,10 @@ export const questions: QuestionPool = {
     {
       q: "Because ASP.NET Core has no SynchronizationContext, ConfigureAwait(false) becomes what for app code?",
       a: [
-        "Required everywhere to avoid the same deadlocks that classic ASP.NET suffered from in legacy stacks",
+        "Strongly recommended on every await, since otherwise the captured TaskScheduler will pin threads",
         "Largely irrelevant for application code, since there is no captured context to skip in the first place",
-        "Forbidden, because the absence of a context means ConfigureAwait calls have unintended consequences",
-        "A compile-time error flagged by the Roslyn analyzers shipped in the ASP.NET Core SDK by default",
+        "Required on library-style calls only, while application-level awaits inside controllers can be left as-is",
+        "Recommended only inside long-running BackgroundService implementations, not in request-handling paths",
       ],
       correct: 1,
     },
@@ -672,7 +672,7 @@ export const questions: QuestionPool = {
       a: [
         "IServiceProvider can be requested via constructor injection in components that need direct access",
         "BuildServiceProvider() is typically called automatically by the host during application startup",
-        "Service resolution always returns a brand-new instance regardless of the lifetime configuration",
+        "BuildServiceProvider() validates every registration on each call so misconfigurations fail fast",
         "Scopes are created automatically per HTTP request by the ASP.NET Core middleware pipeline runtime",
       ],
       correct: 2,
@@ -796,7 +796,7 @@ export const questions: QuestionPool = {
       a: [
         "A middleware can short-circuit by not calling next, ending the pipeline early at that component",
         "A middleware can inspect and modify the response after next() returns on the way back out",
-        "Each incoming request runs every middleware on its own dedicated thread exclusively from start to finish",
+        "Middleware registered via UseMiddleware<T> is resolved through the scoped DI container per request",
         "Singleton middleware instances cache their RequestDelegate references for improved per-request performance",
       ],
       correct: 2,
@@ -848,19 +848,19 @@ export const questions: QuestionPool = {
     {
       q: "How does Blazor Server transmit UI updates to the browser at runtime?",
       a: [
-        "Via a polled REST API that returns serialized component state on each subsequent request from the client",
-        "Via long polling per render, with each render cycle triggering a fresh HTTP request from the browser code",
-        "Via Server-Sent Events that force a full HTML reload of the entire page on every change of the UI state",
-        "Via a SignalR (WebSocket) circuit that pushes DOM diff messages to the browser whenever state changes",
+        "Over a long-lived WebSocket that streams a fresh full HTML render of the component on each state change",
+        "Over Server-Sent Events that push a serialized component tree which the browser then reapplies via JS",
+        "Over a per-render HTTP/2 push that sends a new HTML fragment whenever any component state changes",
+        "Over a SignalR (WebSocket) circuit that pushes DOM diff messages to the browser whenever state changes",
       ],
       correct: 3,
     },
     {
       q: "Where does Blazor WebAssembly actually execute application code at runtime?",
       a: [
-        "On the server, just like Blazor Server, with the WebAssembly part being only a thin client veneer overlay",
-        "As native ARM binaries downloaded from the server, executed directly by the operating system as native code",
-        "In a transpiled JavaScript form only, with the C# source code being converted to JS at build time entirely",
+        "In the browser, after the C# source is fully compiled to native WebAssembly modules by the build step",
+        "In the browser, where C# is transpiled to JavaScript at build time and bootstrapped by a WebAssembly loader",
+        "On the server with a thin WebAssembly bootstrap shim in the browser that proxies user events back to .NET",
         "In the browser, where C#/IL runs on a .NET runtime that has been compiled down into WebAssembly bytecode",
       ],
       correct: 3,
@@ -1046,10 +1046,10 @@ export const questions: QuestionPool = {
     {
       q: "How is Dapper best categorized within the .NET data-access ecosystem?",
       a: [
-        "A full feature-rich ORM with built-in migration tooling and a change-tracking unit of work",
-        "A LINQ-based query builder DSL that emits parameterized SQL from expression-tree input trees",
-        "A reverse-ETL tool that pulls data from operational systems back into analytical warehouses",
-        "A micro-ORM: extension methods on IDbConnection that map result sets to POCOs efficiently",
+        "A change-tracking ORM that translates LINQ trees to SQL and manages a per-context identity map",
+        "A query builder library that constructs parameterized SQL from a fluent C# expression API at runtime",
+        "A schema migration framework that versions SQL scripts and applies them through a managed runner",
+        "A set of extension methods on IDbConnection that execute raw SQL and map result rows onto POCOs",
       ],
       correct: 3,
     },
@@ -1116,10 +1116,10 @@ export const questions: QuestionPool = {
     {
       q: "What is typically the main advantage of using Dapper instead of EF Core for a given workload?",
       a: [
-        "A higher-level navigation property graph plus built-in migrations across the same single library",
+        "A smaller dependency footprint, since Dapper layers directly on ADO.NET without pulling in a provider model",
         "Tight control over the actual SQL being executed combined with very low per-query overhead at runtime",
-        "Built-in result caching and a unit-of-work identity map similar to what EF Core offers out of the box",
-        "First-class LINQ support over a strongly typed object model with compile-time query translation tooling",
+        "Easier multi-result-set handling, since Dapper exposes QueryMultiple as a first-class operation by design",
+        "Better support for stored-procedure-heavy codebases, with built-in conventions for output parameter mapping",
       ],
       correct: 1,
     },
@@ -1190,10 +1190,10 @@ export const questions: QuestionPool = {
     {
       q: "What does Expression.Compile() do to an expression tree at runtime?",
       a: [
-        "Sends the tree to an attached IQueryProvider for backend translation into native query language",
-        "Validates the tree's structural correctness only, returning a boolean indicating tree validity",
-        "Converts the expression tree into an executable delegate via runtime dynamic IL generation",
-        "Caches the tree inside the CLR's metadata cache so repeated compilation is free for callers",
+        "Compiles each node into a cached interpreter routine that walks the tree on every invocation",
+        "Compiles the tree against the attached IQueryProvider so the backend can translate it to its query language",
+        "Compiles the tree into an executable delegate by emitting fresh IL via the runtime's dynamic method machinery",
+        "Compiles only the outermost lambda node into a closure and leaves nested nodes to be evaluated lazily",
       ],
       correct: 2,
     },
@@ -1482,10 +1482,10 @@ export const questions: QuestionPool = {
     {
       q: "Why can IEnumerable<Cat> be assigned to IEnumerable<Animal> in C#?",
       a: [
-        "Because IEnumerable<T> is declared as contravariant, accepting subtypes for any T parameter",
-        "Because List<T> implements IEnumerable<T> with reified variance for any underlying element type",
-        "Because Cat values implicitly box to Animal references, which the enumerator returns from MoveNext",
-        "Because IEnumerable<T> is declared as IEnumerable<out T>, making T covariant for assignments",
+        "Because IEnumerable<T> is declared covariant with in T, allowing assignments toward more derived types",
+        "Because the C# compiler inserts an implicit Cast<Animal>() call wrapping the source enumerable at the site",
+        "Because reference-type generics in C# are always assignment-compatible when their argument types are related",
+        "Because IEnumerable<T> is declared as IEnumerable<out T>, making T covariant for this kind of assignment",
       ],
       correct: 3,
     },
@@ -1566,9 +1566,9 @@ export const questions: QuestionPool = {
     {
       q: "What can a ReadOnlySpan<char> obtained from a string do that an ordinary string cannot?",
       a: [
-        "It can mutate the underlying character data of the string in place during parsing operations",
-        "It can be boxed onto the heap whenever a method needs to hold it past its declaring stack frame",
-        "It can be sent across async/await boundaries safely as a field of an async state machine type",
+        "It can be intern-pooled across assemblies so identical slices share storage for the application lifetime",
+        "It can be reinterpreted as a ReadOnlySpan<byte> view of UTF-8 bytes without any encoding conversion step",
+        "It can return enumerators that decode UTF-16 surrogate pairs in fewer instructions than the string class",
         "It can slice subranges without allocating, enabling zero-allocation text parsing on hot paths",
       ],
       correct: 3,
@@ -1606,10 +1606,10 @@ export const questions: QuestionPool = {
     {
       q: "Why does parsing logs with ReadOnlySpan<char> typically outperform string.Split followed by Parse calls?",
       a: [
-        "Because it compiles the parsing code path directly to native assembly without going through any JIT step",
-        "Because it automatically distributes the parse work across multiple worker threads under the hood",
+        "Because the JIT can inline span-based parse helpers more aggressively than the string overloads on hot paths",
+        "Because span enumerators decode UTF-16 surrogate pairs in fewer instructions than the equivalent string APIs",
         "Because it eliminates per-line substring and array allocations, sharply reducing GC pressure on hot paths",
-        "Because it bypasses culture-sensitive number formatting entirely, even when the input has locale-aware data",
+        "Because the runtime ships SIMD intrinsics that are wired up only on the span overloads of the parse methods",
       ],
       correct: 2,
     },
@@ -1864,10 +1864,10 @@ export const questions: QuestionPool = {
     {
       q: "What is the recommended best practice for managing secrets in production .NET applications?",
       a: [
-        "Commit secrets in encrypted form into the source code repository so they ship with the application bits",
-        "Use a managed secret store such as Key Vault or HashiCorp Vault, authenticated via workload identity tokens",
-        "Email secrets to each operator who needs them so they can paste them into application configuration files",
-        "Store every secret in plaintext environment variables on the production hosts without further protection",
+        "Resolve Key Vault references from app configuration at startup and cache the materialized values in memory",
+        "Read secrets from a managed store such as Key Vault using workload identity, never persisting them locally",
+        "Encrypt secrets with DPAPI and ship them inside the app's appsettings.Production.json on each deploy run",
+        "Inject secrets as environment variables from an orchestrator's secret store at container start-up time only",
       ],
       correct: 1,
     },
@@ -1961,7 +1961,7 @@ export const questions: QuestionPool = {
         "Configuring BaseAddress and then sending relative URIs is the idiomatic pattern for service-specific clients",
         "HttpClient is thread-safe for sending concurrent requests, which is why it is intended to be long-lived",
         "HttpClientFactory pools the underlying HttpMessageHandlers across multiple HttpClient instances by default",
-        "Disposing an HttpClient closes its underlying TCP connection immediately and frees the OS socket handle",
+        "HttpClient negotiates HTTP/3 by default on all platforms whenever the remote endpoint advertises support",
       ],
       correct: 3,
     },
@@ -2034,7 +2034,7 @@ export const questions: QuestionPool = {
       a: [
         "It requires HTTP/2 (some hosts and reverse proxies need explicit configuration for HTTP/2 cleartext)",
         "The reflection service that exposes the service descriptors is optional and can be enabled per app",
-        "Browsers can call gRPC services directly over the wire without any proxy or translation layer at all",
+        "Kestrel selects HTTP/2 for incoming gRPC connections through plain TCP without any ALPN negotiation step",
         "Code generation for clients and server stubs runs at build time from the project's .proto files",
       ],
       correct: 2,
@@ -2158,7 +2158,7 @@ export const questions: QuestionPool = {
       a: [
         "It supports both MessagePack-based and JSON-based protocols for encoding hub method invocations and responses",
         "It can scale out across multiple servers via a Redis backplane or the Azure SignalR Service as the backplane",
-        "It requires HTTP/2 as its underlying transport and refuses to function over HTTP/1.1 in any configuration",
+        "It dispatches concurrent hub method invocations on the same connection in parallel by default at runtime",
         "It supports streaming hub methods that return ChannelReader<T> or IAsyncEnumerable<T> to streaming clients",
       ],
       correct: 2,
@@ -2262,10 +2262,10 @@ export const questions: QuestionPool = {
       a: [
         "Multi-stage builds keep the runtime image small by leaving compile-only tools in the build-stage layer",
         "Configuring USER nonroot improves security by avoiding running the .NET process as root inside the container",
-        "Containers always need to run as root for .NET to start; non-root users cannot host .NET applications inside containers",
-        "Layer caching speeds up subsequent rebuilds by reusing unchanged base layers across iterative builds",
+        "Copying the .csproj files before the rest of the source lets the dotnet restore layer be cached effectively",
+        "Mounting a bind volume into the runtime image at build time is the standard way to embed configuration files",
       ],
-      correct: 2,
+      correct: 3,
     },
     {
       q: "What is the simplest way to cross-compile a .NET application to linux-arm64 from a Windows dev box?",
@@ -2875,9 +2875,9 @@ export const questions: QuestionPool = {
       q: "What is the security significance of 'alg': 'none' in a JWT header?",
       a: [
         "It is a legacy security risk that modern validators must reject; tokens with no signature can be forged",
-        "It indicates RS256 by convention, since 'none' is the default placeholder for the asymmetric signing algorithm",
-        "It indicates HS256 without a key, allowing the token to be verified using a placeholder symmetric key value",
-        "It is the default algorithm for OpenID Connect identity tokens issued by spec-compliant OIDC providers",
+        "It silently downgrades signature verification to MD5, a long-deprecated algorithm that is trivially collidable",
+        "It marks a token as integrity-protected by the surrounding TLS channel rather than by an in-token signature",
+        "It instructs the validator to accept the token only when both an issuer claim and an audience claim match",
       ],
       correct: 0,
     },
@@ -2960,7 +2960,7 @@ export const questions: QuestionPool = {
       a: [
         "Adding new optional fields to existing responses, which clients are expected to ignore if unknown",
         "Adding entirely new endpoints, which existing clients will never call and therefore remain unaffected",
-        "Renaming an existing field of a response, since older clients still expect the original field name",
+        "Adding a stricter validation rule to an existing field, narrowing the values that the endpoint will accept",
         "Adding new HTTP methods to an existing resource, which existing clients have no reason to invoke",
       ],
       correct: 2,
@@ -3062,10 +3062,10 @@ export const questions: QuestionPool = {
     {
       q: "What is the default RejectionStatusCode returned by ASP.NET Core's rate limiter when a request overflows?",
       a: [
-        "HTTP 503 Service Unavailable, indicating the server cannot currently process the additional request",
-        "HTTP 418 I'm a teapot, a whimsical default that signals rejection without exposing the real reason",
-        "HTTP 401 Unauthorized, since rejection implies the caller has exceeded their authorized request quota",
-        "HTTP 429 Too Many Requests, which is the standard HTTP status code for rate-limit rejection scenarios",
+        "HTTP 503 Service Unavailable, accompanied by a Retry-After header derived from the limiter's window",
+        "HTTP 403 Forbidden, since the request would otherwise exceed the policy associated with the caller",
+        "HTTP 408 Request Timeout, signaling that the request waited too long in the limiter's queue to proceed",
+        "HTTP 429 Too Many Requests, as defined in RFC 6585 for signaling that a client should slow down",
       ],
       correct: 3,
     },
@@ -3136,10 +3136,10 @@ export const questions: QuestionPool = {
     {
       q: "Which classic GraphQL performance problem does DataLoader solve?",
       a: [
-        "Subscription delivery across many connected clients, by batching outgoing event notifications per tick",
-        "Authorization across nested field resolutions, by checking permissions in a centralized batched pipeline path",
+        "Slow subscription delivery to many connected clients, by batching outgoing event notifications per tick",
+        "Repeated authorization checks on nested fields, by collapsing permission lookups into one cached evaluation",
         "Schema stitching across multiple GraphQL backend services into a single federated schema for clients",
-        "The N+1 query problem, by batching lookup keys per execution step before resolving them in one database call",
+        "Repeated per-row child lookups during nested field resolution, by batching the keys into one underlying call",
       ],
       correct: 3,
     },
@@ -3242,8 +3242,8 @@ export const questions: QuestionPool = {
       a: [
         "Sharing a single relational database across multiple services so they can read each other's tables freely",
         "Per-service ownership of data, where each microservice owns its private database and exposes APIs over it",
-        "Asynchronous messaging between services through a broker rather than synchronous HTTP calls between them",
-        "Per-service deployment pipelines, where each service is built and deployed independently from the others",
+        "An API gateway in front of the services that handles cross-cutting concerns like auth and rate limiting",
+        "A canonical event schema shared across services so all consumers can deserialize messages without coupling",
       ],
       correct: 0,
     },
@@ -3313,7 +3313,7 @@ export const questions: QuestionPool = {
         "Each microservice typically gets its own Docker image, built independently from the other services in the system",
         "Container images are intended to be immutable, with configuration supplied at runtime through env vars and secrets",
         "Multi-stage Dockerfiles reduce image size by leaving build-time tooling behind in earlier stages of the build",
-        "Containers share the host filesystem by default, meaning processes inside one container can read the other's files",
+        "BuildKit's inline cache backs every layer onto the registry by default so subsequent rebuilds skip the COPY step",
       ],
       correct: 3,
     },
@@ -3344,10 +3344,10 @@ export const questions: QuestionPool = {
     {
       q: "What does the dotnet-trace CLI tool capture from a running .NET process?",
       a: [
-        "Garbage collection dumps only, capturing managed-heap state for offline analysis of object retention paths",
-        "Plain text log entries gathered from the running process via the standard ILogger logging infrastructure",
+        "Heap object retention graphs written to a .nettrace file, intended for offline GC-pressure analysis sessions",
+        "ILogger log lines collected via a diagnostic pipe and rendered to a .nettrace file for later inspection",
         "EventPipe events written to a .nettrace file, which can be loaded by PerfView or converted to speedscope format",
-        "Native ETW events only, which restricts the tool to Windows and leaves Linux and macOS unsupported targets",
+        "Native ETW events written to a .nettrace file, available only when the target process runs on Windows itself",
       ],
       correct: 2,
     },
@@ -3364,10 +3364,10 @@ export const questions: QuestionPool = {
     {
       q: "Which statement is TRUE about the EventPipe diagnostics subsystem in .NET?",
       a: [
-        "It only works for ASP.NET Core applications, with non-ASP.NET .NET applications being unsupported by it",
-        "It requires ETW (Event Tracing for Windows) and is therefore only available on Windows-based deployments",
+        "It is a thin shim that forwards EventSource events to ETW on Windows and falls back to LTTng on Linux hosts",
+        "It is a cross-process eventing channel where each subscriber gets its own copy of the producer's event stream",
         "It is the cross-platform, in-process eventing pipeline that the official diagnostics tools build on top of",
-        "It is intended to replace ILogger, with EventPipe events being the recommended primary logging mechanism",
+        "It is the underlying transport for ILogger, with EventPipe carrying every structured log entry produced by ILogger",
       ],
       correct: 2,
     },
@@ -3490,7 +3490,7 @@ export const questions: QuestionPool = {
       a: [
         "It still uses Protocol Buffers for encoding messages exchanged between the browser client and the gRPC server",
         "It can be served by a translating proxy such as Envoy as well as by a native ASP.NET Core gRPC-Web middleware",
-        "It is supported uniformly by every browser as a native gRPC client without requiring any translation layer at all",
+        "It supports full client, server, and bidirectional streaming RPCs over the browser transport as standard modes",
         "It works through corporate proxies more easily than raw gRPC because it operates over standard HTTP/1.1 or HTTP/2",
       ],
       correct: 2,
@@ -3614,7 +3614,7 @@ export const questions: QuestionPool = {
       a: [
         "Secrets should be scoped to the smallest possible level (repo or environment) and rotated on a regular schedule",
         "Secrets values are masked in build logs on a best-effort basis whenever the CI system can recognize them in output",
-        "It is safe to print secrets to logs as long as they have already been encrypted by the CI system's secret store",
+        "A secret value masked by the CI system is fully unrecoverable from any downstream archive of the raw build log",
         "Secrets should never be checked into source control under any circumstances, even when the repository is private",
       ],
       correct: 2,
@@ -3632,9 +3632,9 @@ export const questions: QuestionPool = {
     {
       q: "What complementary practice is best paired with a blue/green deployment in a CI/CD release pipeline?",
       a: [
-        "Skipping health checks on the new color before swapping traffic, since blue/green guarantees zero failed deployments",
-        "Direct in-place overwriting of the production environment, since blue/green removes the need for safety checks anyway",
-        "Manual SSH into production hosts to verify behavior, since blue/green is incompatible with automated deployment tooling",
+        "A canary slice that sends a small share of live traffic to the new color before fully cutting over to it",
+        "A staged config rollout that flips feature flags after the swap so the new color exercises new code on day one",
+        "A long parallel-run window where both colors handle a copy of every request and the diffs are compared offline",
         "An approval gate followed by a smoke test against the new slot, then swapping production traffic to the new color",
       ],
       correct: 3,
